@@ -1,11 +1,11 @@
 module github.com/prometheus/node_exporter
 
-go 1.19
+go 1.23
 
 require (
 	github.com/alecthomas/kingpin/v2 v2.3.2
 	github.com/beevik/ntp v0.3.0
-	github.com/coreos/go-systemd/v22 v22.5.0
+	github.com/coreos/go-systemd/v22 v22.7.0
 	github.com/dennwc/btrfs v0.0.0-20230312211831-a1f570bd01a1
 	github.com/ema/qdisc v0.0.0-20230120214811-5b708f463de3
 	github.com/go-kit/log v0.2.1
@@ -16,8 +16,8 @@ require (
 	github.com/josharian/native v1.1.0
 	github.com/jsimonetti/rtnetlink v1.3.2
 	github.com/lufia/iostat v1.2.1
-	github.com/mattn/go-xmlrpc v0.0.3
 	github.com/mattn/go-sqlite3 v1.14.28
+	github.com/mattn/go-xmlrpc v0.0.3
 	github.com/mdlayher/ethtool v0.0.0-20221212131811-ba3b4bc2e02c
 	github.com/mdlayher/netlink v1.7.2
 	github.com/mdlayher/wifi v0.0.0-20220330172155-a44c70b6d3c8
