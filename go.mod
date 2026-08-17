@@ -1,6 +1,6 @@
 module github.com/prometheus/node_exporter
 
-go 1.19
+go 1.22.0
 
 require (
 	github.com/alecthomas/kingpin/v2 v2.3.2
@@ -16,15 +16,15 @@ require (
 	github.com/josharian/native v1.1.0
 	github.com/jsimonetti/rtnetlink v1.3.2
 	github.com/lufia/iostat v1.2.1
-	github.com/mattn/go-xmlrpc v0.0.3
 	github.com/mattn/go-sqlite3 v1.14.28
+	github.com/mattn/go-xmlrpc v0.0.3
 	github.com/mdlayher/ethtool v0.0.0-20221212131811-ba3b4bc2e02c
 	github.com/mdlayher/netlink v1.7.2
 	github.com/mdlayher/wifi v0.0.0-20220330172155-a44c70b6d3c8
 	github.com/opencontainers/selinux v1.11.0
 	github.com/prometheus-community/go-runit v0.1.0
 	github.com/prometheus/client_golang v1.15.1
-	github.com/prometheus/client_model v0.4.0
+	github.com/prometheus/client_model v0.6.2
 	github.com/prometheus/common v0.44.0
 	github.com/prometheus/exporter-toolkit v0.10.0
 	github.com/prometheus/procfs v0.10.0
@@ -59,6 +59,6 @@ require (
 	golang.org/x/sync v0.2.0 // indirect
 	golang.org/x/text v0.9.0 // indirect
 	google.golang.org/appengine v1.6.7 // indirect
-	google.golang.org/protobuf v1.30.0 // indirect
+	google.golang.org/protobuf v1.36.6 // indirect
 	gopkg.in/yaml.v2 v2.4.0 // indirect
 )
