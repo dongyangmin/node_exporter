@@ -9,15 +9,15 @@ require (
 	github.com/dennwc/btrfs v0.0.0-20230312211831-a1f570bd01a1
 	github.com/ema/qdisc v0.0.0-20230120214811-5b708f463de3
 	github.com/go-kit/log v0.2.1
-	github.com/godbus/dbus/v5 v5.1.0
+	github.com/godbus/dbus/v5 v5.2.2
 	github.com/hashicorp/go-envparse v0.1.0
 	github.com/hodgesds/perf-utils v0.7.0
 	github.com/illumos/go-kstat v0.0.0-20210513183136-173c9b0a9973
 	github.com/josharian/native v1.1.0
 	github.com/jsimonetti/rtnetlink v1.3.2
 	github.com/lufia/iostat v1.2.1
-	github.com/mattn/go-xmlrpc v0.0.3
 	github.com/mattn/go-sqlite3 v1.14.28
+	github.com/mattn/go-xmlrpc v0.0.3
 	github.com/mdlayher/ethtool v0.0.0-20221212131811-ba3b4bc2e02c
 	github.com/mdlayher/netlink v1.7.2
 	github.com/mdlayher/wifi v0.0.0-20220330172155-a44c70b6d3c8
@@ -30,7 +30,7 @@ require (
 	github.com/prometheus/procfs v0.10.0
 	github.com/safchain/ethtool v0.3.0
 	golang.org/x/exp v0.0.0-20230522175609-2e198f4a06a1
-	golang.org/x/sys v0.8.0
+	golang.org/x/sys v0.27.0
 	howett.net/plist v1.0.0
 )
 
