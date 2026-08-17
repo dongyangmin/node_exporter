@@ -1,10 +1,10 @@
 module github.com/prometheus/node_exporter
 
-go 1.19
+go 1.24.0
 
 require (
 	github.com/alecthomas/kingpin/v2 v2.3.2
-	github.com/beevik/ntp v0.3.0
+	github.com/beevik/ntp v1.5.0
 	github.com/coreos/go-systemd/v22 v22.5.0
 	github.com/dennwc/btrfs v0.0.0-20230312211831-a1f570bd01a1
 	github.com/ema/qdisc v0.0.0-20230120214811-5b708f463de3
@@ -16,8 +16,8 @@ require (
 	github.com/josharian/native v1.1.0
 	github.com/jsimonetti/rtnetlink v1.3.2
 	github.com/lufia/iostat v1.2.1
-	github.com/mattn/go-xmlrpc v0.0.3
 	github.com/mattn/go-sqlite3 v1.14.28
+	github.com/mattn/go-xmlrpc v0.0.3
 	github.com/mdlayher/ethtool v0.0.0-20221212131811-ba3b4bc2e02c
 	github.com/mdlayher/netlink v1.7.2
 	github.com/mdlayher/wifi v0.0.0-20220330172155-a44c70b6d3c8
@@ -30,7 +30,7 @@ require (
 	github.com/prometheus/procfs v0.10.0
 	github.com/safchain/ethtool v0.3.0
 	golang.org/x/exp v0.0.0-20230522175609-2e198f4a06a1
-	golang.org/x/sys v0.8.0
+	golang.org/x/sys v0.36.0
 	howett.net/plist v1.0.0
 )
 
@@ -53,11 +53,11 @@ require (
 	github.com/xhit/go-str2duration/v2 v2.1.0 // indirect
 	go.uber.org/atomic v1.7.0 // indirect
 	go.uber.org/multierr v1.6.0 // indirect
-	golang.org/x/crypto v0.8.0 // indirect
-	golang.org/x/net v0.10.0 // indirect
+	golang.org/x/crypto v0.42.0 // indirect
+	golang.org/x/net v0.44.0 // indirect
 	golang.org/x/oauth2 v0.8.0 // indirect
-	golang.org/x/sync v0.2.0 // indirect
-	golang.org/x/text v0.9.0 // indirect
+	golang.org/x/sync v0.17.0 // indirect
+	golang.org/x/text v0.29.0 // indirect
 	google.golang.org/appengine v1.6.7 // indirect
 	google.golang.org/protobuf v1.30.0 // indirect
 	gopkg.in/yaml.v2 v2.4.0 // indirect
