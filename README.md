@@ -195,6 +195,8 @@ mountstats | Exposes filesystem statistics from `/proc/self/mountstats`. Exposes
 network_route | Exposes the routing table as metrics | Linux
 perf | Exposes perf based metrics (Warning: Metrics are dependent on kernel configuration and settings). | Linux
 processes | Exposes aggregate process statistics from `/proc`. | Linux
+process_details | Exposes per-process CPU, memory, thread, file descriptor and I/O statistics from `/proc`. Requires `--collector.process-details.name-include`; processes can be excluded with `--collector.process-details.name-exclude` and kernel threads with `--collector.process-details.exclude-kernel-threads`. | Linux
+systemd_service | Exposes CPU, memory and I/O statistics for service cgroups below `/sys/fs/cgroup/system.slice` (cgroup v2). | Linux
 qdisc | Exposes [queuing discipline](https://en.wikipedia.org/wiki/Network_scheduler#Linux_kernel) statistics | Linux
 slabinfo | Exposes slab statistics from `/proc/slabinfo`. Note that permission of `/proc/slabinfo` is usually 0400, so set it appropriately. | Linux
 softirqs | Exposes detailed softirq statistics from `/proc/softirqs`. | Linux

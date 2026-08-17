@@ -1,0 +1,28 @@
+{
+  "info": {
+    "app_id": "com.ugreen.node_exporter",
+    "service_name": "node_exporter.service",
+    "route": "/node-exporter",
+    "depend_fw_version": "1.12.0.0000",
+    "app_type": "alone",
+    "only_admin": true,
+    "is_beta": true,
+    "i18n": [
+      {"name":"任务监控","description":"系统性能指标与 Dashboard","author":"Prometheus Authors","publisher":"UGREEN","langName":"zh-CN","official":"https://prometheus.io"},
+      {"name":"Task Monitor","description":"System metrics exporter and dashboard","author":"Prometheus Authors","publisher":"UGREEN","langName":"en-US","official":"https://prometheus.io"}
+    ],
+    "base_access_info": {
+      "accessMode": 0,
+      "innerInfo": {},
+      "portInfo": {"httpsEnable":false,"port":"","httpsPort":"","urlPath":""},
+      "portalInfo": {"urlPath":""},
+      "supports": ["pc"],
+      "isAuthRequired": false,
+      "openType": "inner"
+    },
+    "category": "category.system.tools",
+    "tag_types": ["utility"],
+    "publisher_type": "ugos"
+  },
+  "support_models": {"amd64":[],"arm64":[]}
+}

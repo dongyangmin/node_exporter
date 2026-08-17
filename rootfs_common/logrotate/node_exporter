@@ -1,0 +1,7 @@
+/var/log/node_exporter.log {
+    weekly
+    rotate 4
+    compress
+    missingok
+    notifempty
+}

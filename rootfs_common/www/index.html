@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>任务监控 - nas设备资源</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div><h1>nas设备资源</h1><p>系统与任务资源 Dashboard</p></div>
+    <div class="toolbar">
+      <select id="range"><option value="900">最近 15 分钟</option><option value="3600" selected>最近 1 小时</option><option value="21600">最近 6 小时</option><option value="86400">最近 24 小时</option><option value="604800">最近 7 天</option><option value="2592000">最近 30 天</option></select>
+      <select id="refresh"><option value="0">暂停刷新</option><option value="5">5 秒</option><option value="10" selected>10 秒</option><option value="30">30 秒</option></select>
+      <button id="refreshNow">刷新</button>
+      <button id="openSettings">配置</button>
+    </div>
+  </header>
+  <main>
+    <div id="notice" class="notice hidden"></div>
+    <nav class="dashboard-tabs">
+      <button class="active" data-dashboard="ad7px55">NAS 设备总体信息</button>
+      <button data-dashboard="admdd75">NAS 设备业务维度</button>
+    </nav>
+    <section class="dashboard-view" data-dashboard-view="ad7px55">
+      <section class="cards">
+        <article><span>CPU 使用率</span><strong id="cpuNow">--</strong></article>
+        <article><span>内存使用率</span><strong id="memoryNow">--</strong></article>
+        <article><span>1 分钟负载</span><strong id="loadNow">--</strong></article>
+        <article><span>采样状态</span><strong id="sampleNow">等待数据</strong></article>
+      </section>
+      <section class="grid">
+        <article class="panel"><h2>CPU 使用率</h2><canvas data-series="cpu" data-unit="%"></canvas></article>
+        <article class="panel"><h2>内存使用率</h2><canvas data-series="memory" data-unit="%"></canvas></article>
+        <article class="panel"><h2>磁盘读速率 (KB/sec)</h2><canvas data-prefix="diskRead." data-unit="B/s"></canvas></article>
+        <article class="panel"><h2>磁盘写速率 (KB/sec)</h2><canvas data-prefix="diskWrite." data-unit="B/s"></canvas></article>
+        <article class="panel"><h2>磁盘读 IOPS</h2><canvas data-prefix="diskReadIOPS." data-unit=""></canvas></article>
+        <article class="panel"><h2>磁盘写 IOPS</h2><canvas data-prefix="diskWriteIOPS." data-unit=""></canvas></article>
+      </section>
+    </section>
+    <section class="dashboard-view hidden" data-dashboard-view="admdd75">
+      <section class="grid">
+        <article class="panel"><h2>各业务 CPU 使用率</h2><canvas data-prefix="serviceCPU." data-unit="cores"></canvas></article>
+        <article class="panel"><h2>业务内存 (KB)</h2><canvas data-prefix="serviceMemory." data-unit="bytes"></canvas></article>
+        <article class="panel"><h2>业务磁盘写速率 (KB/S)</h2><canvas data-prefix="serviceWrite." data-unit="B/s"></canvas></article>
+        <article class="panel"><h2>业务磁盘读速率 (KB/S)</h2><canvas data-prefix="serviceRead." data-unit="B/s"></canvas></article>
+        <article class="panel"><h2>业务磁盘写 IOPS</h2><canvas data-prefix="serviceWriteIOPS." data-unit=""></canvas></article>
+        <article class="panel"><h2>业务磁盘读 IOPS</h2><canvas data-prefix="serviceReadIOPS." data-unit=""></canvas></article>
+      </section>
+    </section>
+  </main>
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-backdrop" data-close-settings></div>
+    <section class="modal-dialog">
+      <header class="modal-header"><div><h2 id="settingsTitle">存储与采集配置</h2><p>配置本机历史存储；Prometheus pull 接口始终独立运行。</p></div><button id="closeSettings" type="button">×</button></header>
+      <div class="modal-body">
+        <section class="config-section"><h3>SQLite 历史存储</h3><label class="setting-switch"><input id="sqliteEnabled" type="checkbox"> 启用 SQLite 历史数据存盘</label><dl class="storage-status"><dt>数据库目录</dt><dd id="databaseDir">读取中…</dd><dt>数据库文件</dt><dd id="databaseFile">--</dd><dt>当前大小</dt><dd id="databaseSize">--</dd></dl><p class="setting-help">关闭后停止写入，但不会删除已有数据库。历史数据默认最多保留 30 天。</p></section>
+        <section class="config-section"><h3>中心 Prometheus</h3><label>注册服务地址<input id="prometheusRegisterURL" class="wide-input" type="url" placeholder="例如：http://192.168.1.10:8080/api/register"></label><p class="setting-help">该地址仅保存为后续 UPK 上报本机 IP 和抓取地址使用，不影响本地 SQLite。中心服务当前可通过 <code>http://设备IP:9100/metrics</code> pull 指标。</p></section>
+        <section class="config-section"><h3>指定采集业务</h3><label>systemd 服务名称，每行一个，最多 10 个<textarea id="businessServices" rows="5" placeholder="smbd.service&#10;nginx.service"></textarea></label><p class="setting-help">也可省略 <code>.service</code> 后缀，保存时会自动补齐。留空表示采集全部 systemd 服务；填写后只采集指定业务。</p></section>
+        <section class="config-section"><h3>指定采集进程</h3><label>进程 comm 名称，每行一个，最多 10 个<textarea id="processes" rows="5" placeholder="smbd&#10;nginx"></textarea></label><p class="setting-help">名称必须与 <code>/proc/&lt;pid&gt;/comm</code> 完全一致，最长 15 个字符。留空表示不采集进程明细。</p></section>
+        <p id="settingsMessage" class="settings-message hidden"></p>
+      </div>
+      <footer class="modal-footer"><button id="cancelSettings" type="button">取消</button><button id="saveSettings" type="button">保存全部配置</button></footer>
+    </section>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "source": "/opt/homebrew/var/lib/grafana/grafana.db:resource",
+  "dashboards": [
+    {
+      "name": "ad7px55",
+      "title": "nas设备总体信息",
+      "panels": [
+        {"title":"cpu使用率","expr":"100 - avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m]) * 100)"},
+        {"title":"内存使用率","expr":"(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes * 100"},
+        {"title":"磁盘读速率(KB/sec)","expr":"rate(node_disk_read_bytes_total{device=~\"sd.*|nvme.*\"}[$__interval])/1024"},
+        {"title":"磁盘写速率(KB/sec)","expr":"rate(node_disk_written_bytes_total{device=~\"sd.*|nvme.*\"}[$__interval])/1024"},
+        {"title":"磁盘读IOPS","expr":"rate(node_disk_reads_completed_total{device=~\"sd.*|nvme.*\"}[5m])"},
+        {"title":"磁盘写IOPS","expr":"rate(node_disk_writes_completed_total{device=~\"sd.*|nvme.*\"}[5m])"}
+      ]
+    },
+    {
+      "name": "admdd75",
+      "title": "nas设备以业务为维度",
+      "panels": [
+        {"title":"各业务CPU使用率","expr":"rate(node_systemd_service_cpu_seconds_total[5m])"},
+        {"title":"业务内存(KB)","expr":"sort_desc(node_systemd_service_memory_current_bytes) / 1024"},
+        {"title":"业务磁盘写速率(KB/S)","expr":"rate(node_systemd_service_io_write_bytes_total[$__rate_interval]) / 1024"},
+        {"title":"业务磁盘读速率(KB/S)","expr":"rate(node_systemd_service_io_read_bytes_total[$__rate_interval])"},
+        {"title":"业务磁盘写IOPS","expr":"rate(node_systemd_service_io_write_operations_total[$__rate_interval])"},
+        {"title":"业务磁盘读IOPS","expr":"rate(node_systemd_service_io_read_operations_total[$__rate_interval])"}
+      ]
+    }
+  ]
+}

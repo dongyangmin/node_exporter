@@ -1,0 +1,4 @@
+upstream node_exporter_backend {
+    server unix:/run/ugreen/node_exporter.sock;
+    keepalive 8;
+}

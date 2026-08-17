@@ -16,6 +16,7 @@ package main
 import (
 	"fmt"
 	stdlog "log"
+	"net"
 	"net/http"
 	_ "net/http/pprof"
 	"os"
@@ -163,6 +164,10 @@ func main() {
 		maxProcs = kingpin.Flag(
 			"runtime.gomaxprocs", "The target number of CPUs Go will run on (GOMAXPROCS)",
 		).Envar("GOMAXPROCS").Default("1").Int()
+		unixSocket = kingpin.Flag(
+			"web.unix-socket",
+			"Additional Unix socket on which to expose metrics, dashboard and dashboard API.",
+		).Default("").String()
 		toolkitFlags = kingpinflag.AddFlags(kingpin.CommandLine, ":9100")
 	)
 
@@ -185,7 +190,13 @@ func main() {
 	runtime.GOMAXPROCS(*maxProcs)
 	level.Debug(logger).Log("msg", "Go MAXPROCS", "procs", runtime.GOMAXPROCS(0))
 
-	http.Handle(*metricsPath, newHandler(!*disableExporterMetrics, *maxRequests, logger))
+	metricsHandler := newHandler(!*disableExporterMetrics, *maxRequests, logger)
+	http.Handle(*metricsPath, metricsHandler)
+	dashboard := newDashboardSampler(metricsHandler)
+	startPrometheusRegistration(dashboard.storage.status().PrometheusRegisterURL, logger)
+	go dashboard.run()
+	http.Handle("/api/dashboard/history", http.HandlerFunc(dashboard.serveHistory))
+	http.Handle("/api/dashboard/config", http.HandlerFunc(dashboard.serveConfig))
 	if *metricsPath != "/" {
 		landingConfig := web.LandingConfig{
 			Name:        "Node Exporter",
@@ -206,9 +217,34 @@ func main() {
 		http.Handle("/", landingPage)
 	}
 
+	if *unixSocket != "" {
+		go func() {
+			if err := listenAndServeUnix(&http.Server{}, *unixSocket); err != nil && err != http.ErrServerClosed {
+				level.Error(logger).Log("msg", "Unix socket server stopped", "err", err)
+			}
+		}()
+	}
 	server := &http.Server{}
 	if err := web.ListenAndServe(server, toolkitFlags, logger); err != nil {
 		level.Error(logger).Log("err", err)
 		os.Exit(1)
 	}
+}
+
+func listenAndServeUnix(server *http.Server, socketPath string) error {
+	if err := os.Remove(socketPath); err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("remove stale unix socket: %w", err)
+	}
+	listener, err := net.Listen("unix", socketPath)
+	if err != nil {
+		return fmt.Errorf("listen on unix socket %q: %w", socketPath, err)
+	}
+	defer listener.Close()
+	defer os.Remove(socketPath)
+	// nginx runs outside the application service account on UGOS. The socket
+	// must therefore be connectable by the local reverse proxy.
+	if err := os.Chmod(socketPath, 0666); err != nil {
+		return fmt.Errorf("set unix socket permissions: %w", err)
+	}
+	return server.Serve(listener)
 }
