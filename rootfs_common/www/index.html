@@ -3,14 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>任务监控 - nas设备资源</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20260821-1">
 </head>
 <body>
   <header>
     <div><h1>nas设备资源</h1><p>系统与任务资源 Dashboard</p></div>
     <div class="toolbar">
-      <select id="range"><option value="900">最近 15 分钟</option><option value="3600" selected>最近 1 小时</option><option value="21600">最近 6 小时</option><option value="86400">最近 24 小时</option><option value="604800">最近 7 天</option><option value="2592000">最近 30 天</option></select>
+      <select id="range"><option value="900" selected>最近 15 分钟</option><option value="3600">最近 1 小时</option><option value="21600">最近 6 小时</option><option value="86400">最近 24 小时</option><option value="604800">最近 7 天</option><option value="1296000">最近 15 天</option></select>
       <select id="refresh"><option value="0">暂停刷新</option><option value="5">5 秒</option><option value="10" selected>10 秒</option><option value="30">30 秒</option></select>
       <button id="refreshNow">刷新</button>
       <button id="openSettings">配置</button>
@@ -19,8 +22,11 @@
   <main>
     <div id="notice" class="notice hidden"></div>
     <nav class="dashboard-tabs">
-      <button class="active" data-dashboard="ad7px55">NAS 设备总体信息</button>
-      <button data-dashboard="admdd75">NAS 设备业务维度</button>
+      <button class="active" data-dashboard="ad7px55">设备总体信息</button>
+      <button data-dashboard="admdd75">业务整体</button>
+      <button data-dashboard="ad6gtjj">CPU</button>
+      <button data-dashboard="adgn87l">IO</button>
+      <button data-dashboard="adwxz7z">内存</button>
     </nav>
     <section class="dashboard-view" data-dashboard-view="ad7px55">
       <section class="cards">
@@ -41,11 +47,35 @@
     <section class="dashboard-view hidden" data-dashboard-view="admdd75">
       <section class="grid">
         <article class="panel"><h2>各业务 CPU 使用率</h2><canvas data-prefix="serviceCPU." data-unit="cores"></canvas></article>
-        <article class="panel"><h2>业务内存 (KB)</h2><canvas data-prefix="serviceMemory." data-unit="bytes"></canvas></article>
-        <article class="panel"><h2>业务磁盘写速率 (KB/S)</h2><canvas data-prefix="serviceWrite." data-unit="B/s"></canvas></article>
-        <article class="panel"><h2>业务磁盘读速率 (KB/S)</h2><canvas data-prefix="serviceRead." data-unit="B/s"></canvas></article>
+        <article class="panel"><h2>业务内存</h2><canvas data-prefix="serviceMemory." data-unit="bytes"></canvas></article>
+        <article class="panel"><h2>业务磁盘写速率</h2><canvas data-prefix="serviceWrite." data-unit="B/s"></canvas></article>
+        <article class="panel"><h2>业务磁盘读速率</h2><canvas data-prefix="serviceRead." data-unit="B/s"></canvas></article>
         <article class="panel"><h2>业务磁盘写 IOPS</h2><canvas data-prefix="serviceWriteIOPS." data-unit=""></canvas></article>
         <article class="panel"><h2>业务磁盘读 IOPS</h2><canvas data-prefix="serviceReadIOPS." data-unit=""></canvas></article>
+      </section>
+    </section>
+    <section class="dashboard-view hidden" data-dashboard-view="ad6gtjj">
+      <section class="grid">
+        <article class="panel"><h2>服务 CPU 上下文切换</h2><canvas data-prefix="serviceCPUSwitch." data-filter="service" data-unit="/s"></canvas></article>
+        <article class="panel"><h2>CPU PSI</h2><canvas data-prefix="serviceCPUPSI." data-filter="service" data-unit="%"></canvas></article>
+        <article class="panel"><h2>CPU PSI 累计暂停时间</h2><canvas data-prefix="serviceCPUPSISeconds." data-filter="service" data-unit="s"></canvas></article>
+      </section>
+    </section>
+    <section class="dashboard-view hidden" data-dashboard-view="adgn87l">
+      <section class="grid">
+        <article class="panel"><h2>读缓存命中比例</h2><canvas data-prefix="serviceReadCache." data-filter="service" data-unit="ratio"></canvas></article>
+        <article class="panel"><h2>磁盘读写 (MB)</h2><canvas data-prefix="serviceIOTotal." data-filter="service" data-unit="MB"></canvas></article>
+        <article class="panel"><h2>IOPS</h2><canvas data-prefix="serviceIOPS." data-filter="service" data-unit="kops"></canvas></article>
+      </section>
+    </section>
+    <section class="dashboard-view hidden" data-dashboard-view="adwxz7z">
+      <section class="grid">
+        <article class="panel"><h2>内存状态 (MB)</h2><canvas data-prefix="serviceMemoryState." data-filter="service" data-unit="MB"></canvas></article>
+        <article class="panel"><h2>缺页次数 (千)</h2><canvas data-prefix="serviceMemoryFault." data-filter="service" data-unit=""></canvas></article>
+        <article class="panel"><h2>内存回收 (页)</h2><canvas data-prefix="serviceMemoryReclaim." data-filter="service" data-unit=""></canvas></article>
+        <article class="panel"><h2>memory.events</h2><canvas data-prefix="serviceMemoryEvent." data-filter="service" data-unit=""></canvas></article>
+        <article class="panel"><h2>内存 PSI</h2><canvas data-prefix="serviceMemoryPSI." data-filter="service" data-unit=""></canvas></article>
+        <article class="panel"><h2>PSI 累计暂停时间</h2><canvas data-prefix="serviceMemoryPSISeconds." data-filter="service" data-unit="s"></canvas></article>
       </section>
     </section>
   </main>
@@ -54,15 +84,14 @@
     <section class="modal-dialog">
       <header class="modal-header"><div><h2 id="settingsTitle">存储与采集配置</h2><p>配置本机历史存储；Prometheus pull 接口始终独立运行。</p></div><button id="closeSettings" type="button">×</button></header>
       <div class="modal-body">
-        <section class="config-section"><h3>SQLite 历史存储</h3><label class="setting-switch"><input id="sqliteEnabled" type="checkbox"> 启用 SQLite 历史数据存盘</label><dl class="storage-status"><dt>数据库目录</dt><dd id="databaseDir">读取中…</dd><dt>数据库文件</dt><dd id="databaseFile">--</dd><dt>当前大小</dt><dd id="databaseSize">--</dd></dl><p class="setting-help">关闭后停止写入，但不会删除已有数据库。历史数据默认最多保留 30 天。</p></section>
+        <section class="config-section"><h3>SQLite 历史存储</h3><label class="setting-switch"><input id="sqliteEnabled" type="checkbox"> 启用 SQLite 历史数据存盘</label><label>数据库最大容量（MiB）<input id="maxDatabaseMiB" class="wide-input" type="number" min="16" max="1048576" step="1" value="2048"></label><dl class="storage-status"><dt>数据库目录</dt><dd id="databaseDir">读取中…</dd><dt>数据库文件</dt><dd id="databaseFile">--</dd><dt>当前大小</dt><dd id="databaseSize">--</dd></dl><p class="setting-help">默认上限 2 GiB。超过上限时优先删除最旧的数据并压缩到约 70%，预留 30% 空间；历史数据最长保留 15 天。</p></section>
         <section class="config-section"><h3>中心 Prometheus</h3><label>注册服务地址<input id="prometheusRegisterURL" class="wide-input" type="url" placeholder="例如：http://192.168.1.10:8080/api/register"></label><p class="setting-help">该地址仅保存为后续 UPK 上报本机 IP 和抓取地址使用，不影响本地 SQLite。中心服务当前可通过 <code>http://设备IP:9100/metrics</code> pull 指标。</p></section>
         <section class="config-section"><h3>指定采集业务</h3><label>systemd 服务名称，每行一个，最多 10 个<textarea id="businessServices" rows="5" placeholder="smbd.service&#10;nginx.service"></textarea></label><p class="setting-help">也可省略 <code>.service</code> 后缀，保存时会自动补齐。留空表示采集全部 systemd 服务；填写后只采集指定业务。</p></section>
-        <section class="config-section"><h3>指定采集进程</h3><label>进程 comm 名称，每行一个，最多 10 个<textarea id="processes" rows="5" placeholder="smbd&#10;nginx"></textarea></label><p class="setting-help">名称必须与 <code>/proc/&lt;pid&gt;/comm</code> 完全一致，最长 15 个字符。留空表示不采集进程明细。</p></section>
         <p id="settingsMessage" class="settings-message hidden"></p>
       </div>
       <footer class="modal-footer"><button id="cancelSettings" type="button">取消</button><button id="saveSettings" type="button">保存全部配置</button></footer>
     </section>
   </div>
-  <script src="app.js"></script>
+  <script src="app.js?v=20260822-columnar-1"></script>
 </body>
 </html>

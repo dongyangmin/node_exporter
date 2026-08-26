@@ -14,6 +14,8 @@
 package main
 
 import (
+	"bytes"
+	"compress/gzip"
 	"fmt"
 	stdlog "log"
 	"net"
@@ -23,7 +25,11 @@ import (
 	"os/user"
 	"runtime"
 	"sort"
+	"strings"
+	"sync/atomic"
+	"time"
 
+	"github.com/prometheus/common/expfmt"
 	"github.com/prometheus/common/promlog"
 	"github.com/prometheus/common/promlog/flag"
 
@@ -33,6 +39,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	promcollectors "github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	dto "github.com/prometheus/client_model/go"
 	"github.com/prometheus/common/version"
 	"github.com/prometheus/exporter-toolkit/web"
 	"github.com/prometheus/exporter-toolkit/web/kingpinflag"
@@ -47,9 +54,24 @@ type handler struct {
 	// exporterMetricsRegistry is a separate registry for the metrics about
 	// the exporter itself.
 	exporterMetricsRegistry *prometheus.Registry
+	unfilteredGatherer      prometheus.Gatherer
 	includeExporterMetrics  bool
 	maxRequests             int
 	logger                  log.Logger
+	snapshot                atomic.Pointer[metricsSnapshot]
+	snapshotHits            prometheus.Counter
+	snapshotMisses          prometheus.Counter
+	snapshotBuildDuration   prometheus.Gauge
+	snapshotPlainBytes      prometheus.Gauge
+	snapshotGzipBytes       prometheus.Gauge
+	snapshotGenerated       prometheus.Gauge
+	snapshotFailures        prometheus.Counter
+}
+
+type metricsSnapshot struct {
+	generatedAt time.Time
+	plain       []byte
+	gzip        []byte
 }
 
 func newHandler(includeExporterMetrics bool, maxRequests int, logger log.Logger) *handler {
@@ -58,7 +80,15 @@ func newHandler(includeExporterMetrics bool, maxRequests int, logger log.Logger)
 		includeExporterMetrics:  includeExporterMetrics,
 		maxRequests:             maxRequests,
 		logger:                  logger,
+		snapshotHits:            prometheus.NewCounter(prometheus.CounterOpts{Name: "node_exporter_snapshot_cache_hits_total", Help: "Number of unfiltered metrics requests served from the shared snapshot."}),
+		snapshotMisses:          prometheus.NewCounter(prometheus.CounterOpts{Name: "node_exporter_snapshot_cache_misses_total", Help: "Number of unfiltered metrics requests that could not use a snapshot."}),
+		snapshotBuildDuration:   prometheus.NewGauge(prometheus.GaugeOpts{Name: "node_exporter_snapshot_build_duration_seconds", Help: "Time spent encoding the latest shared metrics snapshot."}),
+		snapshotPlainBytes:      prometheus.NewGauge(prometheus.GaugeOpts{Name: "node_exporter_snapshot_plain_bytes", Help: "Size of the uncompressed shared metrics snapshot."}),
+		snapshotGzipBytes:       prometheus.NewGauge(prometheus.GaugeOpts{Name: "node_exporter_snapshot_gzip_bytes", Help: "Size of the gzip-compressed shared metrics snapshot."}),
+		snapshotGenerated:       prometheus.NewGauge(prometheus.GaugeOpts{Name: "node_exporter_snapshot_generated_timestamp_seconds", Help: "Unix timestamp when the latest shared metrics snapshot was generated."}),
+		snapshotFailures:        prometheus.NewCounter(prometheus.CounterOpts{Name: "node_exporter_snapshot_build_failures_total", Help: "Number of failures while building a shared metrics snapshot."}),
 	}
+	h.exporterMetricsRegistry.MustRegister(h.snapshotHits, h.snapshotMisses, h.snapshotBuildDuration, h.snapshotPlainBytes, h.snapshotGzipBytes, h.snapshotGenerated, h.snapshotFailures)
 	if h.includeExporterMetrics {
 		h.exporterMetricsRegistry.MustRegister(
 			promcollectors.NewProcessCollector(promcollectors.ProcessCollectorOpts{}),
@@ -79,7 +109,14 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	level.Debug(h.logger).Log("msg", "collect query:", "filters", filters)
 
 	if len(filters) == 0 {
-		// No filters, use the prepared unfiltered handler.
+		if snapshot := h.snapshot.Load(); snapshot != nil {
+			h.snapshotHits.Inc()
+			h.serveSnapshot(w, r, snapshot)
+			return
+		}
+		h.snapshotMisses.Inc()
+		// The synchronous startup sample normally publishes the snapshot before
+		// HTTP starts. Keep a live fallback for startup failures and tests.
 		h.unfilteredHandler.ServeHTTP(w, r)
 		return
 	}
@@ -92,6 +129,71 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	filteredHandler.ServeHTTP(w, r)
+}
+
+func (h *handler) serveSnapshot(w http.ResponseWriter, r *http.Request, snapshot *metricsSnapshot) {
+	w.Header().Set("Content-Type", string(expfmt.FmtText))
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Vary", "Accept-Encoding")
+	w.Header().Set("X-Node-Exporter-Snapshot-Age", time.Since(snapshot.generatedAt).Round(time.Millisecond).String())
+	data := snapshot.plain
+	if acceptsGzip(r.Header.Get("Accept-Encoding")) {
+		w.Header().Set("Content-Encoding", "gzip")
+		data = snapshot.gzip
+	}
+	w.Header().Set("Content-Length", fmt.Sprintf("%d", len(data)))
+	_, _ = w.Write(data)
+}
+
+func acceptsGzip(value string) bool {
+	for _, encoding := range strings.Split(value, ",") {
+		parts := strings.Split(strings.TrimSpace(encoding), ";")
+		if len(parts) == 0 || strings.TrimSpace(parts[0]) != "gzip" {
+			continue
+		}
+		for _, parameter := range parts[1:] {
+			if strings.TrimSpace(parameter) == "q=0" {
+				return false
+			}
+		}
+		return true
+	}
+	return false
+}
+
+func (h *handler) publishSnapshot(families []*dto.MetricFamily) error {
+	started := time.Now()
+	var plain bytes.Buffer
+	encoder := expfmt.NewEncoder(&plain, expfmt.FmtText)
+	for _, family := range families {
+		if err := encoder.Encode(family); err != nil {
+			h.snapshotFailures.Inc()
+			return err
+		}
+	}
+	var compressed bytes.Buffer
+	gzipWriter, err := gzip.NewWriterLevel(&compressed, gzip.BestSpeed)
+	if err != nil {
+		h.snapshotFailures.Inc()
+		return err
+	}
+	if _, err = gzipWriter.Write(plain.Bytes()); err != nil {
+		_ = gzipWriter.Close()
+		h.snapshotFailures.Inc()
+		return err
+	}
+	if err = gzipWriter.Close(); err != nil {
+		h.snapshotFailures.Inc()
+		return err
+	}
+	generatedAt := time.Now()
+	snapshot := &metricsSnapshot{generatedAt: generatedAt, plain: plain.Bytes(), gzip: compressed.Bytes()}
+	h.snapshotBuildDuration.Set(time.Since(started).Seconds())
+	h.snapshotPlainBytes.Set(float64(len(snapshot.plain)))
+	h.snapshotGzipBytes.Set(float64(len(snapshot.gzip)))
+	h.snapshotGenerated.Set(float64(generatedAt.UnixNano()) / 1e9)
+	h.snapshot.Store(snapshot)
+	return nil
 }
 
 // innerHandler is used to create both the one unfiltered http.Handler to be
@@ -124,8 +226,12 @@ func (h *handler) innerHandler(filters ...string) (http.Handler, error) {
 	if err := r.Register(nc); err != nil {
 		return nil, fmt.Errorf("couldn't register node collector: %s", err)
 	}
+	gatherer := prometheus.Gatherers{h.exporterMetricsRegistry, r}
+	if len(filters) == 0 {
+		h.unfilteredGatherer = gatherer
+	}
 	handler := promhttp.HandlerFor(
-		prometheus.Gatherers{h.exporterMetricsRegistry, r},
+		gatherer,
 		promhttp.HandlerOpts{
 			ErrorLog:            stdlog.New(log.NewStdlibAdapter(level.Error(h.logger)), "", 0),
 			ErrorHandling:       promhttp.ContinueOnError,
@@ -133,13 +239,6 @@ func (h *handler) innerHandler(filters ...string) (http.Handler, error) {
 			Registry:            h.exporterMetricsRegistry,
 		},
 	)
-	if h.includeExporterMetrics {
-		// Note that we have to use h.exporterMetricsRegistry here to
-		// use the same promhttp metrics for all expositions.
-		handler = promhttp.InstrumentMetricHandler(
-			h.exporterMetricsRegistry, handler,
-		)
-	}
 	return handler, nil
 }
 
@@ -191,9 +290,16 @@ func main() {
 	level.Debug(logger).Log("msg", "Go MAXPROCS", "procs", runtime.GOMAXPROCS(0))
 
 	metricsHandler := newHandler(!*disableExporterMetrics, *maxRequests, logger)
-	http.Handle(*metricsPath, metricsHandler)
+	var metricsHTTPHandler http.Handler = metricsHandler
+	if metricsHandler.includeExporterMetrics {
+		// Instrument the outer handler so cached and filtered scrapes are both
+		// counted exactly once.
+		metricsHTTPHandler = promhttp.InstrumentMetricHandler(metricsHandler.exporterMetricsRegistry, metricsHandler)
+	}
+	http.Handle(*metricsPath, metricsHTTPHandler)
 	dashboard := newDashboardSampler(metricsHandler)
 	startPrometheusRegistration(dashboard.storage.status().PrometheusRegisterURL, logger)
+	dashboard.sample()
 	go dashboard.run()
 	http.Handle("/api/dashboard/history", http.HandlerFunc(dashboard.serveHistory))
 	http.Handle("/api/dashboard/config", http.HandlerFunc(dashboard.serveConfig))

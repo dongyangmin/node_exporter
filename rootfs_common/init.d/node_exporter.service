@@ -4,8 +4,13 @@ After=network.target nginx.service
 
 [Service]
 Type=simple
+Environment=GOMEMLIMIT=24MiB
+Environment=GODEBUG=madvdontneed=1
+Environment=GOGC=50
+MemoryHigh=40M
+MemoryMax=50M
 ExecStartPre=/etc/sysconfig/node_exporter.sh
-ExecStart=/var/targets/node_exporter --web.unix-socket=/run/ugreen/node_exporter.sock --web.listen-address=0.0.0.0:9100 --collector.systemd_service --collector.process_details --collector.process-details.name-include=.* --collector.process-details.exclude-kernel-threads
+ExecStart=/var/targets/node_exporter --web.unix-socket=/run/ugreen/node_exporter.sock --web.listen-address=0.0.0.0:9100 --web.max-requests=2 --collector.disable-defaults --collector.cpu --collector.meminfo --collector.diskstats --collector.systemd_service
 Restart=on-failure
 RestartSec=2
 TimeoutStopSec=15s

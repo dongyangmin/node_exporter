@@ -1,5 +1,5 @@
 name: firmware/service/node_exporter
-version: 1.6.1.3
+version: 1.6.1.6
 ugbase: ssh://git@gitlab.ugnas.com/scm/ugbase.git release_v1 067eb412dde01bd0fb22208c74749aa4ba28021e
 template: ugtools-upk
 release-name: 任务监控

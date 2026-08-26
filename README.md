@@ -97,6 +97,7 @@ arp | device | --collector.arp.device-include | --collector.arp.device-exclude
 cpu | bugs | --collector.cpu.info.bugs-include | N/A
 cpu | flags | --collector.cpu.info.flags-include | N/A
 diskstats | device | --collector.diskstats.device-include | --collector.diskstats.device-exclude
+volume | volume | N/A | N/A
 ethtool | device | N/A | --collector.ethtool.device-exclude
 ethtool | metrics | --collector.ethtool.metrics-include | N/A
 filesystem | fs-types | N/A | --collector.filesystem.fs-types-exclude
@@ -181,6 +182,7 @@ cardinality.
 
 Name     | Description | OS
 ---------|-------------|----
+volume | Exposes mounted block-volume I/O counters attributed to a single underlying physical disk. | Linux
 buddyinfo | Exposes statistics of memory fragments as reported by /proc/buddyinfo. | Linux
 cgroups | A summary of the number of active and enabled cgroups | Linux
 devstat | Exposes device statistics | Dragonfly, FreeBSD

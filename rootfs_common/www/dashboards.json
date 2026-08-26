@@ -24,6 +24,36 @@
         {"title":"业务磁盘写IOPS","expr":"rate(node_systemd_service_io_write_operations_total[$__rate_interval])"},
         {"title":"业务磁盘读IOPS","expr":"rate(node_systemd_service_io_read_operations_total[$__rate_interval])"}
       ]
+    },
+    {
+      "name": "ad6gtjj",
+      "title": "nas设备业务CPU统计",
+      "panels": [
+        {"title":"CPU PSI","expr":"node_systemd_service_cpu_psi_average{service=~\"$service\"}"},
+        {"title":"CPU PSI 累计暂停时间","expr":"node_systemd_service_cpu_psi_seconds_total{service=~\"$service\",type=~\"some|full\"}"},
+        {"title":"服务 CPU 上下文切换","expr":"rate(node_systemd_service_cpu_nr_switches_total{service=~\"$service\"}[$__rate_interval])"}
+      ]
+    },
+    {
+      "name": "adgn87l",
+      "title": "nas设备业务IO统计",
+      "panels": [
+        {"title":"读缓存命中比例","expr":"1-rate(node_systemd_service_process_io_read_bytes_total{service=~\"$service\"}[1m])/rate(node_systemd_service_process_io_rchar_bytes_total{service=~\"$service\"}[1m])"},
+        {"title":"磁盘读写(MB)","expr":"node_systemd_service_io_read_bytes_total{service=~\"$service\"} / 1024 / 1024"},
+        {"title":"IOPS","expr":"node_systemd_service_io_read_operations_total{service=~\"$service\"} / 1000"}
+      ]
+    },
+    {
+      "name": "adwxz7z",
+      "title": "nas设备业务内存统计",
+      "panels": [
+        {"title":"内存状态(MB)","expr":"node_systemd_service_memory_anon_bytes{service=~\"$service\"} / 1024 / 1024"},
+        {"title":"内存回收(页)","expr":"node_systemd_service_memory_pgscan_total{service=~\"$service\"}"},
+        {"title":"缺页次数(千)","expr":"node_systemd_service_memory_pgfault_total{service=~\"$service\"} / 1000"},
+        {"title":"memory.events","expr":"node_systemd_service_memory_events_oom_total"},
+        {"title":"内存PSI","expr":"node_systemd_service_memory_psi_average{service=~\"$service\"}"},
+        {"title":"PSI 累计暂停时间","expr":"node_systemd_service_memory_psi_seconds_total{service=~\"$service\",type=~\"some|full\"}"}
+      ]
     }
   ]
 }
